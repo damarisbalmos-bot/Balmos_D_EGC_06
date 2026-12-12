@@ -11,6 +11,11 @@ public sealed class NightScene : Scene
     private const int LampCount = 4;
     private static readonly Vector3 LampColor = new(1.0f, 0.74f, 0.4f);
     private readonly Vector3[] _lampPositions = new Vector3[LampCount];
+    private readonly Tween[] _lampPower = new Tween[LampCount];
+    private readonly float[] _lampDelay = new float[LampCount];
+    private bool _lampsOn;
+    private const string ToggleLamps = "felinarele: aprinde / stinge pe rând";
+    public override IEnumerable<string> ActionNames => new[] { ToggleLamps };
     public override string Name => "noapte";
 
     protected override void Load(Input input)
@@ -45,11 +50,13 @@ public sealed class NightScene : Scene
             pole.Tint = new Color4(0.18f, 0.19f, 0.22f, 1.0f);
 
             _lampPositions[i] = bases[i] + new Vector3(0, 3.35f, 0);
+            _lampPower[i] = Tween.Float(0.0f, 0.0f, 1.0f, Easing.EaseInOut);
             SceneObject b = AddObject($"bec {i + 1}", bulb);       // fără material: fără lumină
             b.Transform.Position = _lampPositions[i];
             b.Tint = new Color4(1.0f, 0.85f, 0.5f, 1.0f);
             b.ShowNormals = false;
         }
+        input.Bind(ToggleLamps, Keys.D1);
     }
     public override void SetFrameUniforms(UniformSet frame)
     {
@@ -60,8 +67,30 @@ public sealed class NightScene : Scene
         for (int i = 0; i < LampCount; i++)
         {
             frame.Set($"uLampPos[{i}]", _lampPositions[i]);
-            frame.Set($"uLampPower[{i}]", 3.0f);
+            frame.Set($"uLampPower[{i}]", _lampPower[i].Scalar);
         }
         frame.Set("uLampColor", LampColor);
+    }
+    public override void Update(float dt, Input input)
+    {
+        base.Update(dt, input);
+
+        if (input.WasPressed(ToggleLamps))
+        {
+            _lampsOn = !_lampsOn;
+            for (int i = 0; i < LampCount; i++)
+                _lampDelay[i] = (_lampsOn ? i : LampCount - 1 - i) * 0.45f;   // pe rând
+        }
+
+        for (int i = 0; i < LampCount; i++)
+        {
+            if (_lampDelay[i] > 0.0f)
+            {
+                _lampDelay[i] -= dt;
+                if (_lampDelay[i] <= 0.0f)
+                    _lampPower[i].GoTo(_lampsOn ? 3.0f : 0.0f, 1.2f);   // tranziția lină
+            }
+            _lampPower[i].Update(dt);
+        }
     }
 }

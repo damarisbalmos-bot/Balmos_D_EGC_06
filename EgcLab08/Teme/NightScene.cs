@@ -7,6 +7,7 @@ namespace Egc;
 public sealed class NightScene : Scene
 {
     private Material _material = null!;
+    private static readonly Vector3 MoonDirection = Vector3.Normalize(new Vector3(-0.45f, -0.8f, -0.35f));
 
     public override string Name => "noapte";
 
@@ -17,7 +18,8 @@ public sealed class NightScene : Scene
 
         _material = AddMaterial("noapte", "phong.vert", "night.frag")
             .Param("uKs", 0.0f, 1.5f, 0.35f)
-            .Param("uShininess", 1.0f, 128.0f, 24.0f);
+            .Param("uShininess", 1.0f, 128.0f, 24.0f)
+            .Param("uMoonStrength", 0.0f, 1.5f, 0.35f);
         Mesh ground = AddMesh(Shapes.Quad(30.0f, 24.0f));
         Mesh box = AddMesh(Shapes.Cube());
 
@@ -29,5 +31,12 @@ public sealed class NightScene : Scene
         house.Transform.Position = new Vector3(-7.0f, 1.6f, -8.5f);
         house.Transform.Scale = new Vector3(4.4f, 3.2f, 3.2f);   // scalare neuniformă (cerută de temă)
         house.Tint = new Color4(0.75f, 0.5f, 0.4f, 1.0f);
+    }
+    public override void SetFrameUniforms(UniformSet frame)
+    {
+        base.SetFrameUniforms(frame);
+        frame.Set("uAmbient", new Vector3(0.05f, 0.06f, 0.11f));
+        frame.Set("uMoonDir", MoonDirection);
+        frame.Set("uMoonColor", new Vector3(0.55f, 0.65f, 1.0f));
     }
 }

@@ -27,7 +27,32 @@ void main()
     //   - pozitia este vWorldPos, culoarea proprie vBase;
     //   - normala vine interpolata: N = normalize(vNormal) (de ce? sectiunea 5.2);
     //   - rezultatul merge direct in FragColor.
-    vec3 color = vBase;
+    vec3 N = normalize(vNormal);
+    vec3 L = normalize(uLightPos - vWorldPos);
+    vec3 V = normalize(uViewPos - vWorldPos);
+
+        float diffuse = max(dot(N, L), 0.0);
+    float specular = 0.0;
+    if (diffuse > 0.0)
+    {
+        if (uBlinn)
+        {
+            // (a) Blinn-Phong: vectorul median H
+            vec3 H = normalize(L + V);
+            specular = pow(max(dot(N, H), 0.0), 4.0 * uShininess);
+        }
+        else
+        {
+            specular = pow(max(dot(reflect(-L, N), V), 0.0), uShininess);
+        }
+    }
+
+    // (b) atenuarea cu distan?a
+    float d = length(uLightPos - vWorldPos);
+    float attenuation = 1.0 / (uAttenuation.x + uAttenuation.y * d + uAttenuation.z * d * d);
+
+    vec3 color = uKa * vBase
+               + attenuation * (uKd * diffuse * vBase + uKs * specular) * uLightColor;
 
     // TODO 8.6* (facultativ): (a) cu uBlinn = true, specular = pow(max(dot(N, H), 0.0), 4.0 * uShininess),
     //   unde H = normalize(L + V); (b) atenuarea 1 / (kc + kl * d + kq * d * d), cu (kc, kl, kq) = uAttenuation,

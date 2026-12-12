@@ -39,13 +39,23 @@ void main()
     //   diffuse = max(dot(N, L), 0.0);
     //   color = uKa * base + uKd * diffuse * base * uLightColor.
     //   Pana atunci, culoarea nu depinde de lumina:
-    vec3 color = base;
+    vec3 L = normalize(uLightPos - P);
+    float diffuse = max(dot(N, L), 0.0);
+    vec3 color = uKa * base + uKd * diffuse * base * uLightColor;
 
     // TODO 8.3: componenta speculara (Phong), sectiunea 4.3
     //   V = directia spre privitor (uViewPos), R = reflect(-L, N);
     //   specular = pow(max(dot(R, V), 0.0), uShininess), doar daca diffuse > 0.0;
     //   color += uKs * specular * uLightColor.
 
+    
+    if (diffuse > 0.0)
+    {
+        vec3 V = normalize(uViewPos - P);
+        vec3 R = reflect(-L, N);
+        float specular = pow(max(dot(R, V), 0.0), uShininess);
+        color += uKs * specular * uLightColor;
+    }
     vColor = color;
     gl_Position = uProjection * uView * vec4(P, 1.0);
 }

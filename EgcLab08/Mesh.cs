@@ -142,17 +142,28 @@ public sealed class Mesh : IDisposable
         //      adunată la normals[a], normals[b] și normals[c];
         //   3. pentru fiecare vârf: SetNormal(v, normals[v] / lungimea lui) (atenție la lungimea 0).
         //   Până atunci, toate normalele sunt "în sus":
-        for (int v = 0; v < VertexCount; v++) SetNormal(v, Vector3.UnitY);
-        if (!_warned)
+        var normals = new Vector3[VertexCount];
+
+        for (int t = 0; t + 2 < Indices.Length; t += 3)
         {
-            _warned = true;
-            ConsolePanel.PrintMessage("Mesh.ComputeNormals: toate normalele sunt (0, 1, 0) – TODO 8.5");
+            int a = (int)Indices[t], b = (int)Indices[t + 1], c = (int)Indices[t + 2];
+            Vector3 pa = GetPosition(a), pb = GetPosition(b), pc = GetPosition(c);
+            Vector3 faceNormal = Vector3.Cross(pb - pa, pc - pa);   // nu se normalizează
+            normals[a] += faceNormal;
+            normals[b] += faceNormal;
+            normals[c] += faceNormal;
+        }
+
+        for (int v = 0; v < VertexCount; v++)
+        {
+            float length = normals[v].Length;
+            SetNormal(v, length > 1e-8f ? normals[v] / length : Vector3.UnitY);
         }
 
         UpdateVertices();
     }
 
-    private static bool _warned;
+    
 
     /// <summary>Copiază din nou tabloul Vertices (RAM) în VBO (memoria GPU).</summary>
     public void UpdateVertices()

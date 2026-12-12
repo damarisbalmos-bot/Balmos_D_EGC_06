@@ -15,6 +15,7 @@ public sealed class NightScene : Scene
     private readonly float[] _lampDelay = new float[LampCount];
     private bool _lampsOn;
     private const string ToggleLamps = "felinarele: aprinde / stinge pe rând";
+    private Tween _spotPower = null!;
     public override IEnumerable<string> ActionNames => new[] { ToggleLamps };
     public override string Name => "noapte";
 
@@ -26,7 +27,10 @@ public sealed class NightScene : Scene
         _material = AddMaterial("noapte", "phong.vert", "night.frag")
             .Param("uKs", 0.0f, 1.5f, 0.35f)
             .Param("uShininess", 1.0f, 128.0f, 24.0f)
-            .Param("uMoonStrength", 0.0f, 1.5f, 0.35f);
+            .Param("uMoonStrength", 0.0f, 1.5f, 0.35f)
+            .Param("uSpotAngle", 5.0f, 60.0f, 24.0f);
+        _spotPower = Tween.Float(0, 0, 1, Easing.EaseInOut);
+            
         Mesh ground = AddMesh(Shapes.Quad(30.0f, 24.0f));
         Mesh box = AddMesh(Shapes.Cube());
 
@@ -64,6 +68,10 @@ public sealed class NightScene : Scene
         frame.Set("uAmbient", new Vector3(0.05f, 0.06f, 0.11f));
         frame.Set("uMoonDir", MoonDirection);
         frame.Set("uMoonColor", new Vector3(0.55f, 0.65f, 1.0f));
+        Vector3 pos = Camera.Position;
+        frame.Set("uSpotPos", pos);
+        frame.Set("uSpotDir", Vector3.Normalize(Camera.Target - pos));
+        frame.Set("uSpotPower", _spotPower.Scalar);
         for (int i = 0; i < LampCount; i++)
         {
             frame.Set($"uLampPos[{i}]", _lampPositions[i]);

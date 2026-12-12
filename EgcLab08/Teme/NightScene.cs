@@ -8,7 +8,9 @@ public sealed class NightScene : Scene
 {
     private Material _material = null!;
     private static readonly Vector3 MoonDirection = Vector3.Normalize(new Vector3(-0.45f, -0.8f, -0.35f));
-
+    private const int LampCount = 4;
+    private static readonly Vector3 LampColor = new(1.0f, 0.74f, 0.4f);
+    private readonly Vector3[] _lampPositions = new Vector3[LampCount];
     public override string Name => "noapte";
 
     protected override void Load(Input input)
@@ -31,6 +33,23 @@ public sealed class NightScene : Scene
         house.Transform.Position = new Vector3(-7.0f, 1.6f, -8.5f);
         house.Transform.Scale = new Vector3(4.4f, 3.2f, 3.2f);   // scalare neuniformă (cerută de temă)
         house.Tint = new Color4(0.75f, 0.5f, 0.4f, 1.0f);
+        Mesh cylinder = AddMesh(Shapes.Cylinder(0.5f, 1.0f, 32));
+        Mesh bulb = AddMesh(Shapes.Sphere(0.14f, 16, 8));
+
+        Vector3[] bases = { new(-5.5f, 0, -3.5f), new(5.5f, 0, -3.5f), new(-5.5f, 0, 4.5f), new(5.5f, 0, 4.5f) };
+        for (int i = 0; i < LampCount; i++)
+        {
+            SceneObject pole = AddObject($"stâlp {i + 1}", cylinder, _material);
+            pole.Transform.Position = bases[i] + new Vector3(0, 1.6f, 0);
+            pole.Transform.Scale = new Vector3(0.18f, 3.2f, 0.18f);
+            pole.Tint = new Color4(0.18f, 0.19f, 0.22f, 1.0f);
+
+            _lampPositions[i] = bases[i] + new Vector3(0, 3.35f, 0);
+            SceneObject b = AddObject($"bec {i + 1}", bulb);       // fără material: fără lumină
+            b.Transform.Position = _lampPositions[i];
+            b.Tint = new Color4(1.0f, 0.85f, 0.5f, 1.0f);
+            b.ShowNormals = false;
+        }
     }
     public override void SetFrameUniforms(UniformSet frame)
     {
@@ -38,5 +57,11 @@ public sealed class NightScene : Scene
         frame.Set("uAmbient", new Vector3(0.05f, 0.06f, 0.11f));
         frame.Set("uMoonDir", MoonDirection);
         frame.Set("uMoonColor", new Vector3(0.55f, 0.65f, 1.0f));
+        for (int i = 0; i < LampCount; i++)
+        {
+            frame.Set($"uLampPos[{i}]", _lampPositions[i]);
+            frame.Set($"uLampPower[{i}]", 3.0f);
+        }
+        frame.Set("uLampColor", LampColor);
     }
 }
